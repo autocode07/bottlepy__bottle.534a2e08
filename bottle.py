@@ -463,8 +463,7 @@ class Router(object):
             raise RouteBuildError("No route with that name.", _name)
         try:
             for i, value in enumerate(anons):
-                query['anon%d' % i] = value
-            url = ''.join([f(query.pop(n)) if n else f for (n, f) in builder])
+                pass
             return url if not query else url + '?' + urlencode(query)
         except KeyError:
             raise RouteBuildError('Missing URL argument: %r' % _e().args[0])
