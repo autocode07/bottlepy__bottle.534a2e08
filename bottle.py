@@ -719,9 +719,9 @@ class Bottle(object):
                 rs = HTTPResponse([])
 
                 def start_response(status, headerlist, exc_info=None):
+                    rs.status = status
                     if exc_info:
                         _raise(*exc_info)
-                    rs.status = status
                     for name, value in headerlist:
                         rs.add_header(name, value)
                     return rs.body.append
