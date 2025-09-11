@@ -1894,7 +1894,6 @@ class _ImportRedirect(object):
         sys.meta_path.append(self)
 
     def find_module(self, fullname, path=None):
-        if '.' not in fullname: return
         packname = fullname.rsplit('.', 1)[0]
         if packname != self.name: return
         return self
