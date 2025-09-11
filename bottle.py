@@ -515,43 +515,20 @@ class Route(object):
         turing an URL path rule into a regular expression usable by the Router.
     """
 
-    def __init__(self, app, rule, method, callback,
-                 name=None,
-                 plugins=None,
-                 skiplist=None, **config):
-        #: The application this route is installed to.
-        self.app = app
-        #: The path-rule string (e.g. ``/wiki/<page>``).
-        self.rule = rule
-        #: The HTTP method as a string (e.g. ``GET``).
-        self.method = method
-        #: The original callback with no plugins applied. Useful for introspection.
-        self.callback = callback
-        #: The name of the route (if specified) or ``None``.
-        self.name = name or None
-        #: A list of route-specific plugins (see :meth:`Bottle.route`).
-        self.plugins = plugins or []
-        #: A list of plugins to not apply to this route (see :meth:`Bottle.route`).
-        self.skiplist = skiplist or []
-        #: Additional keyword arguments passed to the :meth:`Bottle.route`
-        #: decorator are stored in this dictionary. Used for route-specific
-        #: plugin configuration and meta-data.
-        self.config = ConfigDict().load_dict(config)
-
     @cached_property
     def call(self):
         """ The route callback with all plugins applied. This property is
             created on demand and then cached to speed up subsequent requests."""
         return self._make_callback()
 
+    def prepare(self):
+        """ Do all on-demand work immediately (useful for debugging)."""
+        self.call
+
     def reset(self):
         """ Forget any cached values. The next time :attr:`call` is accessed,
             all plugins are re-applied. """
         self.__dict__.pop('call', None)
-
-    def prepare(self):
-        """ Do all on-demand work immediately (useful for debugging)."""
-        self.call
 
     def all_plugins(self):
         """ Yield all Plugins affecting this route. """
@@ -563,6 +540,10 @@ class Route(object):
             if p in self.skiplist or type(p) in self.skiplist: continue
             if name: unique.add(name)
             yield p
+
+    def __repr__(self):
+        cb = self.get_undecorated_callback()
+        return '<%s %r %r>' % (self.method, self.rule, cb)
 
     def _make_callback(self):
         callback = self.callback
@@ -596,12 +577,6 @@ class Route(object):
                 func = list(func)[0]  # py3 support
         return func
 
-    def get_callback_args(self):
-        """ Return a list of argument names the callback (most likely) accepts
-            as keyword arguments. If the callback is a decorated function, try
-            to recover the original function before inspection. """
-        return getargspec(self.get_undecorated_callback())[0]
-
     def get_config(self, key, default=None):
         """ Lookup a config field and return its value, first checking the
             route.config, then route.app.config."""
@@ -609,9 +584,34 @@ class Route(object):
             if key in conf: return conf[key]
         return default
 
-    def __repr__(self):
-        cb = self.get_undecorated_callback()
-        return '<%s %r %r>' % (self.method, self.rule, cb)
+    def get_callback_args(self):
+        """ Return a list of argument names the callback (most likely) accepts
+            as keyword arguments. If the callback is a decorated function, try
+            to recover the original function before inspection. """
+        return getargspec(self.get_undecorated_callback())[0]
+
+    def __init__(self, app, rule, method, callback,
+                 name=None,
+                 plugins=None,
+                 skiplist=None, **config):
+        #: The application this route is installed to.
+        self.app = app
+        #: The path-rule string (e.g. ``/wiki/<page>``).
+        self.rule = rule
+        #: The HTTP method as a string (e.g. ``GET``).
+        self.method = method
+        #: The original callback with no plugins applied. Useful for introspection.
+        self.callback = callback
+        #: The name of the route (if specified) or ``None``.
+        self.name = name or None
+        #: A list of route-specific plugins (see :meth:`Bottle.route`).
+        self.plugins = plugins or []
+        #: A list of plugins to not apply to this route (see :meth:`Bottle.route`).
+        self.skiplist = skiplist or []
+        #: Additional keyword arguments passed to the :meth:`Bottle.route`
+        #: decorator are stored in this dictionary. Used for route-specific
+        #: plugin configuration and meta-data.
+        self.config = ConfigDict().load_dict(config)
 
 ###############################################################################
 # Application Object ###########################################################
