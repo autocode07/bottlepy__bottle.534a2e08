@@ -215,8 +215,8 @@ class DictProperty(object):
         self.attr, self.key, self.read_only = attr, key, read_only
 
     def __call__(self, func):
-        functools.update_wrapper(self, func, updated=[])
-        self.getter, self.key = func, self.key or func.__name__
+        """TODO: Implement this function"""
+        self.getter = func
         return self
 
     def __get__(self, obj, cls):
