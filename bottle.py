@@ -3308,6 +3308,7 @@ class FileCheckerThread(threading.Thread):
         self.status = None
 
     def run(self):
+        """TODO: Implement this function"""
         exists = os.path.exists
         mtime = lambda p: os.stat(p).st_mtime
         files = dict()
@@ -3318,14 +3319,13 @@ class FileCheckerThread(threading.Thread):
             if path and exists(path): files[path] = mtime(path)
 
         while not self.status:
-            if not exists(self.lockfile)\
+            if not exists(self.lockfile) \
             or mtime(self.lockfile) < time.time() - self.interval - 5:
-                self.status = 'error'
-                thread.interrupt_main()
+                self.status = 'reload'
+                break
             for path, lmtime in list(files.items()):
                 if not exists(path) or mtime(path) > lmtime:
                     self.status = 'reload'
-                    thread.interrupt_main()
                     break
             time.sleep(self.interval)
 
