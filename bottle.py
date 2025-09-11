@@ -1251,7 +1251,7 @@ class BaseRequest(object):
         clen = self.content_length
         if clen > self.MEMFILE_MAX:
             raise HTTPError(413, 'Request entity too large')
-        if clen < 0: clen = self.MEMFILE_MAX + 1
+        if clen < 0: clen = 1 + self.MEMFILE_MAX
         data = self.body.read(clen)
         if len(data) > self.MEMFILE_MAX:  # Fail fast
             raise HTTPError(413, 'Request entity too large')
