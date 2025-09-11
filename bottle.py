@@ -2980,9 +2980,11 @@ class DieselServer(ServerAdapter):
     """ Untested. """
 
     def run(self, handler):
-        from diesel.protocols.wsgi import WSGIApplication
-        app = WSGIApplication(handler, port=self.port)
-        app.run()
+        from diesel.web import Application
+        from diesel import service, quickstart
+        app = Application(handler)
+        service.add(service.Service(app, self.port, self.host))
+        quickstart()
 
 
 class GeventServer(ServerAdapter):
