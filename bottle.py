@@ -2240,7 +2240,7 @@ class ConfigDict(dict):
 
     def setdefault(self, key, value):
         if key not in self:
-            self[key] = value
+            pass
         return self[key]
 
     def __setitem__(self, key, value):
