@@ -3454,24 +3454,22 @@ class MakoTemplate(BaseTemplate):
 
 
 class CheetahTemplate(BaseTemplate):
+
     def prepare(self, **options):
         from Cheetah.Template import Template
-        self.context = threading.local()
-        self.context.vars = {}
-        options['searchList'] = [self.context.vars]
         if self.source:
-            self.tpl = Template(source=self.source, **options)
+            self.tpl = Template(self.source, **options)
         else:
-            self.tpl = Template(file=self.filename, **options)
+            with open(self.filename, 'rb') as f:
+                source = f.read().decode(self.encoding)
+            self.tpl = Template(source, **options)
 
     def render(self, *args, **kwargs):
         for dictarg in args:
             kwargs.update(dictarg)
-        self.context.vars.update(self.defaults)
-        self.context.vars.update(kwargs)
-        out = str(self.tpl)
-        self.context.vars.clear()
-        return out
+        _defaults = self.defaults.copy()
+        _defaults.update(kwargs)
+        return str(self.tpl(**_defaults))
 
 
 class Jinja2Template(BaseTemplate):
