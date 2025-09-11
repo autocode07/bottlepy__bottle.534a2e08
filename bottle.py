@@ -185,11 +185,27 @@ if py31:
 
 
 # A bug in functools causes it to break if the wrapper is an instance method
-def update_wrapper(wrapper, wrapped, *a, **ka):
+def update_wrapper(wrapper, wrapped):
+    """Update a wrapper function to look like the wrapped function."""
+    # Copy standard attributes
+    for attr in ('__module__', '__name__', '__qualname__', '__doc__', '__annotations__'):
+        try:
+            value = getattr(wrapped, attr)
+        except AttributeError:
+            pass
+        else:
+            setattr(wrapper, attr, value)
+    
+    # Set __wrapped__ to point to the original function
+    wrapper.__wrapped__ = wrapped
+    
+    # Copy __dict__ if it exists
     try:
-        functools.update_wrapper(wrapper, wrapped, *a, **ka)
+        wrapper.__dict__.update(getattr(wrapped, '__dict__', {}))
     except AttributeError:
         pass
+    
+    return wrapper
 
 # These helpers are used at module level and need to be defined first.
 # And yes, I know PEP-8, but sometimes a lower-case classname makes more sense.
