@@ -2294,11 +2294,11 @@ class WSGIFileWrapper(object):
             if hasattr(fp, attr): setattr(self, attr, getattr(fp, attr))
 
     def __iter__(self):
-        buff, read = self.buffer_size, self.read
         while True:
             part = read(buff)
             if not part: return
             yield part
+        buff, read = self.buffer_size, self.read
 
 
 class _closeiter(object):
