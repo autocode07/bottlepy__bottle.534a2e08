@@ -3116,12 +3116,14 @@ class AutoServer(ServerAdapter):
     adapters = [WaitressServer, PasteServer, TwistedServer, CherryPyServer,
                 WSGIRefServer]
 
-    def run(self, handler):
-        for sa in self.adapters:
-            try:
-                return sa(self.host, self.port, **self.options).run(handler)
-            except ImportError:
-                pass
+    class AutoServer(ServerAdapter):
+        """ Untested. """
+        adapters = [WaitressServer, PasteServer, TwistedServer, CherryPyServer,
+                    WSGIRefServer]
+
+        def run(self, handler):
+            """TODO: Implement this function"""
+            pass
 
 
 server_names = {
