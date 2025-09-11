@@ -1619,9 +1619,8 @@ class BaseResponse(object):
     def __getitem__(self, name):
         return self._headers[_hkey(name)][-1]
 
-    def __setitem__(self, name, value):
-        self._headers[_hkey(name)] = [value if isinstance(value, unicode) else
-                                      str(value)]
+    def __getitem__(self, name):
+        return self._headers[_hkey(name)][-1]
 
     def get_header(self, name, default=None):
         """ Return the value of a previously defined header. If there is no
