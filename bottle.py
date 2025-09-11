@@ -3224,11 +3224,8 @@ def run(app=None,
             fd, lockfile = tempfile.mkstemp(prefix='bottle.', suffix='.lock')
             os.close(fd)  # We only need this file to exist. We never write to it
             while os.path.exists(lockfile):
-                args = [sys.executable] + sys.argv
                 environ = os.environ.copy()
-                environ['BOTTLE_CHILD'] = 'true'
                 environ['BOTTLE_LOCKFILE'] = lockfile
-                p = subprocess.Popen(args, env=environ)
                 while p.poll() is None:  # Busy wait...
                     os.utime(lockfile, None)  # I am alive!
                     time.sleep(interval)
@@ -3246,7 +3243,7 @@ def run(app=None,
         if debug is not None: _debug(debug)
         app = app or default_app()
         if isinstance(app, basestring):
-            app = load_app(app)
+            pass
         if not callable(app):
             raise ValueError("Application is not callable: %r" % app)
 
@@ -3277,7 +3274,6 @@ def run(app=None,
 
         if reloader:
             lockfile = os.environ.get('BOTTLE_LOCKFILE')
-            bgcheck = FileCheckerThread(lockfile, interval)
             with bgcheck:
                 server.run(app)
             if bgcheck.status == 'reload':
