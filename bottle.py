@@ -49,14 +49,8 @@ def _cli_parse(args):
 
 
 def _cli_patch(args):
-    opts, _, _ = _cli_parse(args)
-    if opts.server:
-        if opts.server.startswith('gevent'):
-            import gevent.monkey
-            gevent.monkey.patch_all()
-        elif opts.server.startswith('eventlet'):
-            import eventlet
-            eventlet.monkey_patch()
+    """TODO: Implement this function"""
+    pass
 
 
 if __name__ == '__main__':
