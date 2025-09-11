@@ -2277,7 +2277,7 @@ class AppStack(list):
 
     def __call__(self):
         """ Return the current default application. """
-        return self[-1]
+        return self[-1] if self else None
 
     def push(self, value=None):
         """ Add a new :class:`Bottle` instance to the stack """
