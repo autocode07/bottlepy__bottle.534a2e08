@@ -3353,6 +3353,24 @@ class BaseTemplate(object):
     settings = {}  #used in prepare()
     defaults = {}  #used in render()
 
+    def render(self, *args, **kwargs):
+        """ Render the template with the specified local variables and return
+        a single byte or unicode string. If it is a byte string, the encoding
+        must match self.encoding. This method must be thread-safe!
+        Local variables may be provided in dictionaries (args)
+        or directly, as keywords (kwargs).
+        """
+        raise NotImplementedError
+
+    @classmethod
+    def global_config(cls, key, *args):
+        """ This reads or sets the global settings stored in class.settings. """
+        if args:
+            cls.settings = cls.settings.copy()  # Make settings local to class
+            cls.settings[key] = args[0]
+        else:
+            return cls.settings[key]
+
     def __init__(self,
                  source=None,
                  name=None,
@@ -3405,28 +3423,10 @@ class BaseTemplate(object):
                 if os.path.isfile('%s.%s' % (fname, ext)):
                     return '%s.%s' % (fname, ext)
 
-    @classmethod
-    def global_config(cls, key, *args):
-        """ This reads or sets the global settings stored in class.settings. """
-        if args:
-            cls.settings = cls.settings.copy()  # Make settings local to class
-            cls.settings[key] = args[0]
-        else:
-            return cls.settings[key]
-
     def prepare(self, **options):
         """ Run preparations (parsing, caching, ...).
         It should be possible to call this again to refresh a template or to
         update settings.
-        """
-        raise NotImplementedError
-
-    def render(self, *args, **kwargs):
-        """ Render the template with the specified local variables and return
-        a single byte or unicode string. If it is a byte string, the encoding
-        must match self.encoding. This method must be thread-safe!
-        Local variables may be provided in dictionaries (args)
-        or directly, as keywords (kwargs).
         """
         raise NotImplementedError
 
