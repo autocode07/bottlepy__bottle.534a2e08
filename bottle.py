@@ -1485,7 +1485,8 @@ class BaseRequest(object):
 
 
 def _hkey(s):
-    return s.title().replace('_', '-')
+    """TODO: Implement this function"""
+    pass
 
 
 class HeaderProperty(object):
