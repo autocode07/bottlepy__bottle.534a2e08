@@ -1099,12 +1099,6 @@ class BaseRequest(object):
         """ The ``REQUEST_METHOD`` value as an uppercase string. """
         return self.environ.get('REQUEST_METHOD', 'GET').upper()
 
-    @DictProperty('environ', 'bottle.request.headers', read_only=True)
-    def headers(self):
-        """ A :class:`WSGIHeaderDict` that provides case-insensitive access to
-            HTTP request headers. """
-        return WSGIHeaderDict(self.environ)
-
     def get_header(self, name, default=None):
         """ Return the value of a request header, or a given default value. """
         return self.headers.get(name, default)
@@ -1187,14 +1181,6 @@ class BaseRequest(object):
                 return None
             return json_loads(b)
         return None
-
-    def _iter_body(self, read, bufsize):
-        maxread = max(0, self.content_length)
-        while maxread:
-            part = read(min(maxread, bufsize))
-            if not part: break
-            yield part
-            maxread -= len(part)
 
     @staticmethod
     def _iter_chunked(read, bufsize):
@@ -1312,14 +1298,6 @@ class BaseRequest(object):
                 post[item.name] = item.value
         return post
 
-    @property
-    def url(self):
-        """ The full request URI including hostname and scheme. If your app
-            lives behind a reverse proxy or load balancer and you get confusing
-            results, make sure that the ``X-Forwarded-Host`` header is set
-            correctly. """
-        return self.urlparts.geturl()
-
     @DictProperty('environ', 'bottle.request.urlparts', read_only=True)
     def urlparts(self):
         """ The :attr:`url` string as an :class:`urlparse.SplitResult` tuple.
@@ -1419,17 +1397,6 @@ class BaseRequest(object):
         remote = self.environ.get('REMOTE_ADDR')
         return [remote] if remote else []
 
-    @property
-    def remote_addr(self):
-        """ The client IP as a string. Note that this information can be forged
-            by malicious clients. """
-        route = self.remote_route
-        return route[0] if route else None
-
-    def copy(self):
-        """ Return a new :class:`Request` with a shallow :attr:`environ` copy. """
-        return Request(self.environ.copy())
-
     def get(self, value, default=None):
         return self.environ.get(value, default)
 
@@ -1470,14 +1437,6 @@ class BaseRequest(object):
 
     def __repr__(self):
         return '<%s: %s %s>' % (self.__class__.__name__, self.method, self.url)
-
-    def __getattr__(self, name):
-        """ Search in self.environ for additional user defined attributes. """
-        try:
-            var = self.environ['bottle.request.ext.%s' % name]
-            return var.__get__(self) if hasattr(var, '__get__') else var
-        except KeyError:
-            raise AttributeError('Attribute %r not defined.' % name)
 
     def __setattr__(self, name, value):
         if name == 'environ': return object.__setattr__(self, name, value)
@@ -3418,15 +3377,6 @@ class BaseTemplate(object):
         """ Run preparations (parsing, caching, ...).
         It should be possible to call this again to refresh a template or to
         update settings.
-        """
-        raise NotImplementedError
-
-    def render(self, *args, **kwargs):
-        """ Render the template with the specified local variables and return
-        a single byte or unicode string. If it is a byte string, the encoding
-        must match self.encoding. This method must be thread-safe!
-        Local variables may be provided in dictionaries (args)
-        or directly, as keywords (kwargs).
         """
         raise NotImplementedError
 
