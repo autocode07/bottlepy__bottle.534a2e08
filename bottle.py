@@ -1342,7 +1342,12 @@ class BaseRequest(object):
     @property
     def fullpath(self):
         """ Request path including :attr:`script_name` (if present). """
-        return urljoin(self.script_name, self.path.lstrip('/'))
+        script_name = self.environ.get('SCRIPT_NAME', '').strip('/')
+        path_info = self.environ.get('PATH_INFO', '').lstrip('/')
+        if script_name:
+            return '/' + script_name + '/' + path_info
+        else:
+            return '/' + path_info
 
     @property
     def query_string(self):
