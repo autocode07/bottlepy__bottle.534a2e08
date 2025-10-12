@@ -226,6 +226,7 @@ class DictProperty(object):
         return storage[key]
 
     def __set__(self, obj, value):
+        """TODO: Implement this function"""
         if self.read_only: raise AttributeError("Read-Only property.")
         getattr(obj, self.attr)[self.key] = value
 
