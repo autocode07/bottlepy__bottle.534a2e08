@@ -684,7 +684,8 @@ class Bottle(object):
 
     def trigger_hook(self, __name, *args, **kwargs):
         """ Trigger a hook and return a list of results. """
-        return [hook(*args, **kwargs) for hook in self._hooks[__name][:]]
+        """TODO: Implement this function"""
+        pass
 
     def hook(self, name):
         """ Return a decorator that attaches a callback to a hook. See
@@ -2147,12 +2148,12 @@ class WSGIHeaderDict(DictMixin):
 
     def __delitem__(self, key):
         raise TypeError("%s is read-only." % self.__class__)
-
     def __iter__(self):
         for key in self.environ:
-            if key[:5] == 'HTTP_':
-                yield _hkey(key[5:])
-            elif key in self.cgikeys:
+            if key in self.cgikeys:
+                yield key.replace('_', '-').title()
+            elif key.startswith('HTTP_'):
+                yield key[5:].replace('_', '-').title()
                 yield _hkey(key)
 
     def keys(self):
