@@ -2658,9 +2658,16 @@ def _lscmp(a, b):
 
 def cookie_encode(data, key):
     """ Encode and sign a pickle-able object. Return a (byte) string """
-    msg = base64.b64encode(pickle.dumps(data, -1))
-    sig = base64.b64encode(hmac.new(tob(key), msg).digest())
-    return tob('!') + sig + tob('?') + msg
+    # Pickle and base64 encode the data
+    pickled_data = pickle.dumps(data, protocol=pickle.HIGHEST_PROTOCOL)
+    encoded_data = base64.b64encode(pickled_data)
+    
+    # Create HMAC signature of the encoded data
+    signature = hmac.new(tob(key), encoded_data, digestmod=hashlib.sha1).digest()
+    encoded_signature = base64.b64encode(signature)
+    
+    # Return in format: !<signature>?<data>
+    return tob('!') + encoded_signature + tob('?') + encoded_data
 
 
 def cookie_decode(data, key):
