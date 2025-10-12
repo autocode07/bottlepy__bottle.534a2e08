@@ -2328,14 +2328,11 @@ class ResourceManager(object):
     """
 
     def __init__(self, base='./', opener=open, cachemode='all'):
+        self.base = os.path.abspath(base)
         self.opener = opener
-        self.base = base
         self.cachemode = cachemode
-
-        #: A list of search paths. See :meth:`add_path` for details.
-        self.path = []
-        #: A cache for resolved paths. ``res.cache.clear()`` clears the cache.
-        self.cache = {}
+        self.path = []  # List of search paths
+        self.cache = {}  # Cache for lookups
 
     def add_path(self, path, base=None, index=None, create=False):
         """ Add a new path to the list of search paths. Return False if the
@@ -2354,30 +2351,49 @@ class ResourceManager(object):
 
                 res.add_path('./resources/', __file__)
         """
-        base = os.path.abspath(os.path.dirname(base or self.base))
-        path = os.path.abspath(os.path.join(base, os.path.dirname(path)))
-        path += os.sep
-        if path in self.path:
-            self.path.remove(path)
-        if create and not os.path.isdir(path):
-            os.makedirs(path)
+        if base is None:
+            base = self.base
+        else:
+            base = os.path.dirname(os.path.abspath(base))
+        
+        # Convert to absolute path
+        if not os.path.isabs(path):
+            path = os.path.join(base, path)
+        path = os.path.abspath(os.path.normpath(path))
+        
+        # If path looks like a file (no trailing slash), get directory
+        if not path.endswith(os.sep) and os.path.isfile(path):
+            path = os.path.dirname(path)
+        
+        # Check if path exists or create if requested
+        if not os.path.exists(path):
+            if create:
+                try:
+                    os.makedirs(path)
+                except OSError:
+                    return False
+            else:
+                return False
+        
+        # Add to path list at specified index
         if index is None:
             self.path.append(path)
         else:
             self.path.insert(index, path)
-        self.cache.clear()
-        return os.path.exists(path)
+        
+        return True
 
     def __iter__(self):
         """ Iterate over all existing files in all registered paths. """
-        search = self.path[:]
-        while search:
-            path = search.pop()
-            if not os.path.isdir(path): continue
-            for name in os.listdir(path):
-                full = os.path.join(path, name)
-                if os.path.isdir(full): search.append(full)
-                else: yield full
+        seen = set()
+        for search_path in self.path:
+            if os.path.exists(search_path):
+                for root, dirs, files in os.walk(search_path):
+                    for filename in files:
+                        filepath = os.path.join(root, filename)
+                        if filepath not in seen:
+                            seen.add(filepath)
+                            yield filepath
 
     def lookup(self, name):
         """ Search for a resource and return an absolute file path, or `None`.
@@ -2385,22 +2401,35 @@ class ResourceManager(object):
             The :attr:`path` list is searched in order. The first match is
             returend. Symlinks are followed. The result is cached to speed up
             future lookups. """
-        if name not in self.cache or DEBUG:
-            for path in self.path:
-                fpath = os.path.join(path, name)
-                if os.path.isfile(fpath):
-                    if self.cachemode in ('all', 'found'):
-                        self.cache[name] = fpath
-                    return fpath
-            if self.cachemode == 'all':
-                self.cache[name] = None
-        return self.cache[name]
+        
+        # Check cache first
+        if self.cachemode != 'none' and name in self.cache:
+            return self.cache[name]
+        
+        result = None
+        
+        # Search in all paths
+        for search_path in self.path:
+            candidate = os.path.join(search_path, name)
+            candidate = os.path.abspath(os.path.normpath(candidate))
+            
+            # Follow symlinks and check if file exists
+            if os.path.exists(candidate):
+                result = os.path.realpath(candidate)
+                break
+        
+        # Cache the result based on cache mode
+        if self.cachemode == 'all' or (self.cachemode == 'found' and result):
+            self.cache[name] = result
+        
+        return result
 
     def open(self, name, mode='r', *args, **kwargs):
         """ Find a resource and return a file object, or raise IOError. """
-        fname = self.lookup(name)
-        if not fname: raise IOError("Resource %r not found." % name)
-        return self.opener(fname, mode=mode, *args, **kwargs)
+        filepath = self.lookup(name)
+        if filepath is None:
+            raise IOError("Resource not found: %s" % name)
+        return self.opener(filepath, mode, *args, **kwargs)
 
 
 class FileUpload(object):
