@@ -1924,7 +1924,8 @@ class MultiDict(DictMixin):
         self.dict = dict((k, [v]) for (k, v) in dict(*a, **k).items())
 
     def __len__(self):
-        return len(self.dict)
+        """TODO: Implement this function"""
+        pass
 
     def __iter__(self):
         return iter(self.dict)
