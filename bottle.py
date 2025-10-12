@@ -1489,21 +1489,36 @@ def _hkey(s):
 
 
 class HeaderProperty(object):
+
     def __init__(self, name, reader=None, writer=str, default=''):
-        self.name, self.default = name, default
-        self.reader, self.writer = reader, writer
-        self.__doc__ = 'Current value of the %r header.' % name.title()
+        """TODO: Implement this function"""
+        self.name = name
+        self.reader = reader
+        self.writer = writer
+        self.default = default
 
     def __get__(self, obj, _):
-        if obj is None: return self
-        value = obj.headers.get(self.name, self.default)
-        return self.reader(value) if self.reader else value
+        """TODO: Implement this function"""
+        if obj is None:
+            return self
+        value = obj.get_header(self.name, self.default)
+        if self.reader and value != self.default:
+            try:
+                return self.reader(value)
+            except (ValueError, TypeError):
+                return self.default
+        return value
 
     def __set__(self, obj, value):
-        obj.headers[self.name] = self.writer(value)
+        """TODO: Implement this function"""
+        if self.writer:
+            value = self.writer(value)
+        obj.set_header(self.name, value)
 
     def __delete__(self, obj):
-        del obj.headers[self.name]
+        """TODO: Implement this function"""
+        if _hkey(self.name) in obj._headers:
+            del obj._headers[_hkey(self.name)]
 
 
 class BaseResponse(object):
