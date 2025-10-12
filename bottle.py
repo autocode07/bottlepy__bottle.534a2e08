@@ -1264,8 +1264,36 @@ class BaseRequest(object):
             :class:`io.BytesIO` instance. Accessing this property for the first
             time reads and replaces the ``wsgi.input`` environ variable.
             Subsequent accesses just do a `seek(0)` on the file object. """
-        self._body.seek(0)
-        return self._body
+        if not hasattr(self, '_cached_body'):
+            import io
+            import tempfile
+        
+            # Read the body from wsgi.input
+            wsgi_input = self.environ.get('wsgi.input')
+            if wsgi_input is None:
+                self._cached_body = io.BytesIO()
+            else:
+                # Read all data from wsgi.input
+                content_length = int(self.environ.get('CONTENT_LENGTH', 0))
+                if content_length > 0:
+                    body_data = wsgi_input.read(content_length)
+                else:
+                    body_data = wsgi_input.read()
+            
+                # Determine if we should use memory or temporary file
+                if len(body_data) <= getattr(self, 'MEMFILE_MAX', 65536):
+                    self._cached_body = io.BytesIO(body_data)
+                else:
+                    self._cached_body = tempfile.TemporaryFile()
+                    self._cached_body.write(body_data)
+                
+                # Replace wsgi.input with our cached body
+                self._cached_body.seek(0)
+                self.environ['wsgi.input'] = self._cached_body
+    
+        # Seek to beginning for subsequent accesses
+        self._cached_body.seek(0)
+        return self._cached_body
 
     @property
     def chunked(self):
