@@ -2288,17 +2288,23 @@ class AppStack(list):
 
 
 class WSGIFileWrapper(object):
+
     def __init__(self, fp, buffer_size=1024 * 64):
-        self.fp, self.buffer_size = fp, buffer_size
-        for attr in ('fileno', 'close', 'read', 'readlines', 'tell', 'seek'):
-            if hasattr(fp, attr): setattr(self, attr, getattr(fp, attr))
+        self.fp = fp
+        self.buffer_size = buffer_size
 
     def __iter__(self):
-        buff, read = self.buffer_size, self.read
-        while True:
-            part = read(buff)
-            if not part: return
-            yield part
+        return self
+
+    def __next__(self):
+        data = self.fp.read(self.buffer_size)
+        if data:
+            return data
+        else:
+            raise StopIteration
+
+    # Python 2 compatibility
+    next = __next__
 
 
 class _closeiter(object):
