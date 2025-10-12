@@ -2904,10 +2904,10 @@ class PasteServer(ServerAdapter):
 
 
 class MeinheldServer(ServerAdapter):
+
     def run(self, handler):
-        from meinheld import server
-        server.listen((self.host, self.port))
-        server.run(handler)
+        """TODO: Implement this function"""
+        pass
 
 
 class FapwsServer(ServerAdapter):
