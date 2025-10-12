@@ -220,10 +220,8 @@ class DictProperty(object):
         return self
 
     def __get__(self, obj, cls):
-        if obj is None: return self
-        key, storage = self.key, getattr(obj, self.attr)
-        if key not in storage: storage[key] = self.getter(obj)
-        return storage[key]
+        """TODO: Implement this function"""
+        pass
 
     def __set__(self, obj, value):
         if self.read_only: raise AttributeError("Read-Only property.")
