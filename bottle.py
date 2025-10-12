@@ -291,6 +291,7 @@ class RouterUnknownModeError(RouteError):
 
 class RouteSyntaxError(RouteError):
     """ The route parser found something not supported by this router. """
+    pass
 
 
 class RouteBuildError(RouteError):
