@@ -2796,17 +2796,15 @@ class ServerAdapter(object):
     quiet = False
 
     def __init__(self, host='127.0.0.1', port=8080, **options):
-        self.options = options
         self.host = host
         self.port = int(port)
+        self.options = options
 
-    def run(self, handler):  # pragma: no cover
-        pass
+    def run(self, handler):
+        raise NotImplementedError
 
     def __repr__(self):
-        args = ', '.join(['%s=%s' % (k, repr(v))
-                          for k, v in self.options.items()])
-        return "%s(%s)" % (self.__class__.__name__, args)
+        return "%s (%s:%d)" % (self.__class__.__name__, self.host, self.port)
 
 
 class CGIServer(ServerAdapter):
