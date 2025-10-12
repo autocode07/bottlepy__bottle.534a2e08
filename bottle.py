@@ -2638,15 +2638,25 @@ def parse_range_header(header, maxlen=0):
 
 
 def _parse_qsl(qs):
-    r = []
-    for pair in qs.replace(';', '&').split('&'):
-        if not pair: continue
-        nv = pair.split('=', 1)
-        if len(nv) != 2: nv.append('')
-        key = urlunquote(nv[0].replace('+', ' '))
-        value = urlunquote(nv[1].replace('+', ' '))
-        r.append((key, value))
-    return r
+    """Parse a query string into a list of (key, value) tuples."""
+    if not qs:
+        return []
+    
+    pairs = []
+    for pair in qs.split('&'):
+        if not pair:
+            continue
+        if '=' in pair:
+            key, value = pair.split('=', 1)
+        else:
+            key, value = pair, ''
+        
+        # URL decode key and value
+        key = urlunquote(key.replace('+', ' '))
+        value = urlunquote(value.replace('+', ' '))
+        pairs.append((key, value))
+    
+    return pairs
 
 
 def _lscmp(a, b):
