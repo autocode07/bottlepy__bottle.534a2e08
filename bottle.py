@@ -2116,8 +2116,7 @@ class WSGIHeaderDict(DictMixin):
         Currently PEP 333, 444 and 3333 are supported. (PEP 444 is the only one
         that uses non-native strings.)
     """
-    #: List of keys that do not have a ``HTTP_`` prefix.
-    cgikeys = ('CONTENT_TYPE', 'CONTENT_LENGTH')
+    cgikeys = 'CONTENT_TYPE', 'CONTENT_LENGTH'
 
     def __init__(self, environ):
         self.environ = environ
@@ -2134,32 +2133,39 @@ class WSGIHeaderDict(DictMixin):
         return self.environ.get(self._ekey(key), default)
 
     def __getitem__(self, key):
-        val = self.environ[self._ekey(key)]
+        value = self.environ[self._ekey(key)]
         if py3k:
-            if isinstance(val, unicode):
-                val = val.encode('latin1').decode('utf8')
-            else:
-                val = val.decode('utf8')
-        return val
+            if isinstance(value, bytes):
+                return value.decode('latin1')
+        else:
+            if isinstance(value, unicode):
+                return value.encode('latin1')
+        return value
 
     def __setitem__(self, key, value):
-        raise TypeError("%s is read-only." % self.__class__)
+        if py3k:
+            if isinstance(value, bytes):
+                value = value.decode('latin1')
+        else:
+            if isinstance(value, unicode):
+                value = value.encode('latin1')
+        self.environ[self._ekey(key)] = value
 
     def __delitem__(self, key):
-        raise TypeError("%s is read-only." % self.__class__)
+        del self.environ[self._ekey(key)]
 
     def __iter__(self):
         for key in self.environ:
             if key[:5] == 'HTTP_':
-                yield _hkey(key[5:])
+                yield key[5:].replace('_', '-').title()
             elif key in self.cgikeys:
-                yield _hkey(key)
+                yield key.replace('_', '-').title()
 
     def keys(self):
-        return [x for x in self]
+        return list(self)
 
     def __len__(self):
-        return len(self.keys())
+        return len(list(self))
 
     def __contains__(self, key):
         return self._ekey(key) in self.environ
