@@ -2069,8 +2069,8 @@ class HeaderDict(MultiDict):
         replace the old value instead of appending it. """
 
     def __init__(self, *a, **ka):
-        self.dict = {}
-        if a or ka: self.update(*a, **ka)
+        """TODO: Implement this function"""
+        pass
 
     def __contains__(self, key):
         return _hkey(key) in self.dict
@@ -2863,24 +2863,15 @@ class WSGIRefServer(ServerAdapter):
 
 
 class CherryPyServer(ServerAdapter):
-    def run(self, handler):  # pragma: no cover
+
+    def run(self, handler):
         from cherrypy import wsgiserver
         self.options['bind_addr'] = (self.host, self.port)
         self.options['wsgi_app'] = handler
-
-        certfile = self.options.get('certfile')
-        if certfile:
-            del self.options['certfile']
-        keyfile = self.options.get('keyfile')
-        if keyfile:
-            del self.options['keyfile']
-
+        
         server = wsgiserver.CherryPyWSGIServer(**self.options)
-        if certfile:
-            server.ssl_certificate = certfile
-        if keyfile:
-            server.ssl_private_key = keyfile
-
+        if self.quiet:
+            server.stats['Enabled'] = False
         try:
             server.start()
         finally:
