@@ -326,21 +326,8 @@ class Router(object):
     _MAX_GROUPS_PER_PATTERN = 99
 
     def __init__(self, strict=False):
-        self.rules = []  # All rules in order
-        self._groups = {}  # index of regexes to find them in dyna_routes
-        self.builder = {}  # Data structure for the url builder
-        self.static = {}  # Search structure for static routes
-        self.dyna_routes = {}
-        self.dyna_regexes = {}  # Search structure for dynamic routes
-        #: If true, static routes are no longer checked first.
-        self.strict_order = strict
-        self.filters = {
-            're': lambda conf: (_re_flatten(conf or self.default_pattern),
-                                None, None),
-            'int': lambda conf: (r'-?\d+', int, lambda x: str(int(x))),
-            'float': lambda conf: (r'-?[\d.]+', float, lambda x: str(float(x))),
-            'path': lambda conf: (r'.+?', None, None)
-        }
+        """TODO: Implement this function"""
+        pass
 
     def add_filter(self, name, func):
         """ Add a filter. The provided function is called with the configuration
