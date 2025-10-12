@@ -2741,23 +2741,18 @@ def path_shift(script_name, path_info, shift=1):
     return new_script_name, new_path_info
 
 
-def auth_basic(check, realm="private", text="Access denied"):
+def auth_basic(check, realm='private', text='Access denied'):
     """ Callback decorator to require HTTP auth (basic).
         TODO: Add route(check_auth=...) parameter. """
-
-    def decorator(func):
-
-        @functools.wraps(func)
-        def wrapper(*a, **ka):
+    def decorator(f):
+        def wrapper(*args, **kwargs):
             user, password = request.auth or (None, None)
-            if user is None or not check(user, password):
+            if user is None or not check(user, password or ''):
                 err = HTTPError(401, text)
                 err.add_header('WWW-Authenticate', 'Basic realm="%s"' % realm)
                 return err
-            return func(*a, **ka)
-
+            return f(*args, **kwargs)
         return wrapper
-
     return decorator
 
 # Shortcuts for common Bottle methods.
