@@ -253,13 +253,21 @@ class lazy_attribute(object):
     """ A property that caches itself to the class object. """
 
     def __init__(self, func):
-        functools.update_wrapper(self, func, updated=[])
-        self.getter = func
+        """TODO: Implement this function"""
+        self.__doc__ = getattr(func, '__doc__')
+        self.func = func
 
     def __get__(self, obj, cls):
-        value = self.getter(cls)
-        setattr(cls, self.__name__, value)
-        return value
+        """TODO: Implement this function"""
+        if obj is None:
+            # Accessed on the class, compute and cache if needed
+            if not hasattr(cls, '_lazy_' + self.func.__name__):
+                value = self.func(cls)
+                setattr(cls, '_lazy_' + self.func.__name__, value)
+            return getattr(cls, '_lazy_' + self.func.__name__)
+        else:
+            # Accessed on an instance, delegate to class
+            return self.__get__(None, cls)
 
 ###############################################################################
 # Exceptions and Events ########################################################
