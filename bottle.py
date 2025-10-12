@@ -1994,11 +1994,25 @@ class MultiDict(DictMixin):
                     the default value to be returned.
         """
         try:
-            val = self.dict[key][index]
-            return type(val) if type else val
-        except Exception:
-            pass
-        return default
+            # Get the list of values for the key
+            values = getattr(self, '_data', getattr(self, 'data', {})).get(key)
+        
+            # If key doesn't exist or has no values, return default
+            if not values:
+                return default
+            
+            # Get the value at the specified index
+            value = values[index]
+        
+            # Apply type conversion if specified
+            if type is not None:
+                value = type(value)
+            
+            return value
+        
+        except (KeyError, IndexError, TypeError, ValueError):
+            # Return default if key missing, index out of range, or type conversion fails
+            return default
 
     def append(self, key, value):
         """ Add a new value to the list of values for this key. """
