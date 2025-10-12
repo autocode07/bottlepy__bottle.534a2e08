@@ -684,7 +684,19 @@ class Bottle(object):
 
     def trigger_hook(self, __name, *args, **kwargs):
         """ Trigger a hook and return a list of results. """
-        return [hook(*args, **kwargs) for hook in self._hooks[__name][:]]
+        if __name not in self._hooks:
+            return []
+    
+        results = []
+        for func in self._hooks[__name]:
+            try:
+                result = func(*args, **kwargs)
+                results.append(result)
+            except:
+                # Continue with other hooks even if one fails
+                pass
+    
+        return results
 
     def hook(self, name):
         """ Return a decorator that attaches a callback to a hook. See
