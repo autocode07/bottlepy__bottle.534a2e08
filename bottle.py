@@ -2609,12 +2609,34 @@ def parse_date(ims):
 
 def parse_auth(header):
     """ Parse rfc2617 HTTP authentication header string (basic) and return (user,pass) tuple or None"""
+    import base64
+    
+    if not header or not isinstance(header, str):
+        return None
+    
+    # Check if header starts with "Basic "
+    if not header.startswith("Basic "):
+        return None
+    
+    # Extract the base64 encoded part
+    encoded_credentials = header[6:]  # Remove "Basic " prefix
+    
+    if not encoded_credentials:
+        return None
+    
     try:
-        method, data = header.split(None, 1)
-        if method.lower() == 'basic':
-            user, pwd = touni(base64.b64decode(tob(data))).split(':', 1)
-            return user, pwd
-    except (KeyError, ValueError):
+        # Decode from base64
+        decoded_bytes = base64.b64decode(encoded_credentials)
+        decoded_str = decoded_bytes.decode('utf-8')
+        
+        # Split on first colon to separate username and password
+        if ':' not in decoded_str:
+            return None
+        
+        username, password = decoded_str.split(':', 1)
+        return (username, password)
+        
+    except (base64.binascii.Error, UnicodeDecodeError):
         return None
 
 
