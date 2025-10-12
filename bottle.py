@@ -3010,9 +3010,22 @@ class GeventServer(ServerAdapter):
 
 class GeventSocketIOServer(ServerAdapter):
     def run(self, handler):
-        from socketio import server
+        from socketio.server import SocketIOServer
+        from gevent import local
+        import signal
+    
+        if not isinstance(threading.local(), local.local):
+            msg = "Bottle requires gevent.monkey.patch_all() (before import)"
+            raise RuntimeError(msg)
+    
+        self.options['log'] = None if self.quiet else 'default'
         address = (self.host, self.port)
-        server.SocketIOServer(address, handler, **self.options).serve_forever()
+        server = SocketIOServer(address, handler, **self.options)
+    
+        if 'BOTTLE_CHILD' in os.environ:
+            signal.signal(signal.SIGINT, lambda s, f: server.stop())
+    
+        server.serve_forever()
 
 
 class GunicornServer(ServerAdapter):
