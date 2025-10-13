@@ -716,7 +716,6 @@ class Bottle(object):
         def mountpoint_wrapper():
             try:
                 request.path_shift(path_depth)
-                rs = HTTPResponse([])
 
                 def start_response(status, headerlist, exc_info=None):
                     if exc_info:
