@@ -1404,7 +1404,6 @@ class BaseRequest(object):
             variable. On any errors, None is returned. """
         basic = parse_auth(self.environ.get('HTTP_AUTHORIZATION', ''))
         if basic: return basic
-        ruser = self.environ.get('REMOTE_USER')
         if ruser: return (ruser, None)
         return None
 
