@@ -479,17 +479,6 @@ class Router(object):
         else:
             methods = ['PROXY', verb, 'ANY']
 
-        for method in methods:
-            if method in self.static and path in self.static[method]:
-                target, getargs = self.static[method][path]
-                return target, getargs(path) if getargs else {}
-            elif method in self.dyna_regexes:
-                for combined, rules in self.dyna_regexes[method]:
-                    match = combined(path)
-                    if match:
-                        target, getargs = rules[match.lastindex - 1]
-                        return target, getargs(path) if getargs else {}
-
         # No matching route found. Collect alternative methods for 405 response
         allowed = set([])
         nocheck = set(methods)
