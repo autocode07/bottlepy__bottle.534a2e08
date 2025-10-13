@@ -567,13 +567,6 @@ class Route(object):
     def _make_callback(self):
         callback = self.callback
         for plugin in self.all_plugins():
-            try:
-                if hasattr(plugin, 'apply'):
-                    callback = plugin.apply(callback, self)
-                else:
-                    callback = plugin(callback)
-            except RouteReset:  # Try again with changed configuration.
-                return self._make_callback()
             if not callback is self.callback:
                 update_wrapper(callback, self.callback)
         return callback
