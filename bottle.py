@@ -3105,11 +3105,6 @@ class AiohttpServer(ServerAdapter):
             import signal
             signal.signal(signal.SIGINT, lambda s, f: self.loop.stop())
 
-        try:
-            self.loop.run_forever()
-        except KeyboardInterrupt:
-            self.loop.stop()
-
 
 class AutoServer(ServerAdapter):
     """ Untested. """
