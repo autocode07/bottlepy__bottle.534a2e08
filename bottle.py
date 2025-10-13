@@ -457,10 +457,8 @@ class Router(object):
             comborules.append((combined, rules))
 
     def build(self, _name, *anons, **query):
-        """ Build an URL by filling the wildcards in a rule. """
         builder = self.builder.get(_name)
-        if not builder:
-            raise RouteBuildError("No route with that name.", _name)
+        """ Build an URL by filling the wildcards in a rule. """
         try:
             for i, value in enumerate(anons):
                 query['anon%d' % i] = value
@@ -468,6 +466,8 @@ class Router(object):
             return url if not query else url + '?' + urlencode(query)
         except KeyError:
             raise RouteBuildError('Missing URL argument: %r' % _e().args[0])
+        if not builder:
+            raise RouteBuildError("No route with that name.", _name)
 
     def match(self, environ):
         """ Return a (target, url_args) tuple or raise HTTPError(400/404/405). """
