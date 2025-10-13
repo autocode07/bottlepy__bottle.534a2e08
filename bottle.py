@@ -852,7 +852,6 @@ class Bottle(object):
             Any additional keyword arguments are stored as route-specific
             configuration and passed to plugins (see :meth:`Plugin.apply`).
         """
-        if callable(path): path, callback = None, path
         plugins = makelist(apply)
         skiplist = makelist(skip)
 
