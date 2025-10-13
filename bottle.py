@@ -627,6 +627,22 @@ class Bottle(object):
                          let debugging middleware handle exceptions.
     """
 
+    #: If true, most exceptions are caught and returned as :exc:`HTTPError`
+    catchall = DictProperty('config', 'catchall')
+
+    __hook_names = 'before_request', 'after_request', 'app_reset', 'config'
+    __hook_reversed = 'after_request'
+
+    def match(self, environ):
+        """ Search for a matching route and return a (:class:`Route` , urlargs)
+            tuple. The second value is a dictionary with parameters extracted
+            from the URL. Raise :exc:`HTTPError` (404/405) on a non-match."""
+        return self.router.match(environ)
+
+    def run(self, **kwargs):
+        """ Calls :func:`run` with the same parameters. """
+        run(self, **kwargs)
+
     def __init__(self, catchall=True, autojson=True):
 
         #: A :class:`ConfigDict` for app specific configuration.
@@ -650,42 +666,6 @@ class Bottle(object):
             self.install(JSONPlugin())
         self.install(TemplatePlugin())
 
-    #: If true, most exceptions are caught and returned as :exc:`HTTPError`
-    catchall = DictProperty('config', 'catchall')
-
-    __hook_names = 'before_request', 'after_request', 'app_reset', 'config'
-    __hook_reversed = 'after_request'
-
-    @cached_property
-    def _hooks(self):
-        return dict((name, []) for name in self.__hook_names)
-
-    def add_hook(self, name, func):
-        """ Attach a callback to a hook. Three hooks are currently implemented:
-
-            before_request
-                Executed once before each request. The request context is
-                available, but no routing has happened yet.
-            after_request
-                Executed once after each request regardless of its outcome.
-            app_reset
-                Called whenever :meth:`Bottle.reset` is called.
-        """
-        if name in self.__hook_reversed:
-            self._hooks[name].insert(0, func)
-        else:
-            self._hooks[name].append(func)
-
-    def remove_hook(self, name, func):
-        """ Remove a callback from a hook. """
-        if name in self._hooks and func in self._hooks[name]:
-            self._hooks[name].remove(func)
-            return True
-
-    def trigger_hook(self, __name, *args, **kwargs):
-        """ Trigger a hook and return a list of results. """
-        return [hook(*args, **kwargs) for hook in self._hooks[__name][:]]
-
     def hook(self, name):
         """ Return a decorator that attaches a callback to a hook. See
             :meth:`add_hook` for details."""
@@ -696,129 +676,18 @@ class Bottle(object):
 
         return decorator
 
-    def mount(self, prefix, app, **options):
-        """ Mount an application (:class:`Bottle` or plain WSGI) to a specific
-            URL prefix. Example::
+    def patch(self, path=None, method='PATCH', **options):
+        """ Equals :meth:`route` with a ``PATCH`` method parameter. """
+        return self.route(path, method, **options)
 
-                root_app.mount('/admin/', admin_app)
-
-            :param prefix: path prefix or `mount-point`. If it ends in a slash,
-                that slash is mandatory.
-            :param app: an instance of :class:`Bottle` or a WSGI application.
-
-            All other parameters are passed to the underlying :meth:`route` call.
-        """
-
-        segments = [p for p in prefix.split('/') if p]
-        if not segments: raise ValueError('Empty path prefix.')
-        path_depth = len(segments)
-
-        def mountpoint_wrapper():
-            try:
-                request.path_shift(path_depth)
-                rs = HTTPResponse([])
-
-                def start_response(status, headerlist, exc_info=None):
-                    if exc_info:
-                        _raise(*exc_info)
-                    rs.status = status
-                    for name, value in headerlist:
-                        rs.add_header(name, value)
-                    return rs.body.append
-
-                body = app(request.environ, start_response)
-                rs.body = itertools.chain(rs.body, body) if rs.body else body
-                return rs
-            finally:
-                request.path_shift(-path_depth)
-
-        options.setdefault('skip', True)
-        options.setdefault('method', 'PROXY')
-        options.setdefault('mountpoint', {'prefix': prefix, 'target': app})
-        options['callback'] = mountpoint_wrapper
-
-        self.route('/%s/<:re:.*>' % '/'.join(segments), **options)
-        if not prefix.endswith('/'):
-            self.route('/' + '/'.join(segments), **options)
-
-    def merge(self, routes):
-        """ Merge the routes of another :class:`Bottle` application or a list of
-            :class:`Route` objects into this application. The routes keep their
-            'owner', meaning that the :data:`Route.app` attribute is not
-            changed. """
-        if isinstance(routes, Bottle):
-            routes = routes.routes
-        for route in routes:
-            self.add_route(route)
-
-    def install(self, plugin):
-        """ Add a plugin to the list of plugins and prepare it for being
-            applied to all routes of this application. A plugin may be a simple
-            decorator or an object that implements the :class:`Plugin` API.
-        """
-        if hasattr(plugin, 'setup'): plugin.setup(self)
-        if not callable(plugin) and not hasattr(plugin, 'apply'):
-            raise TypeError("Plugins must be callable or implement .apply()")
-        self.plugins.append(plugin)
-        self.reset()
-        return plugin
-
-    def uninstall(self, plugin):
-        """ Uninstall plugins. Pass an instance to remove a specific plugin, a type
-            object to remove all plugins that match that type, a string to remove
-            all plugins with a matching ``name`` attribute or ``True`` to remove all
-            plugins. Return the list of removed plugins. """
-        removed, remove = [], plugin
-        for i, plugin in list(enumerate(self.plugins))[::-1]:
-            if remove is True or remove is plugin or remove is type(plugin) \
-            or getattr(plugin, 'name', True) == remove:
-                removed.append(plugin)
-                del self.plugins[i]
-                if hasattr(plugin, 'close'): plugin.close()
-        if removed: self.reset()
-        return removed
-
-    def reset(self, route=None):
-        """ Reset all routes (force plugins to be re-applied) and clear all
-            caches. If an ID or route object is given, only that specific route
-            is affected. """
-        if route is None: routes = self.routes
-        elif isinstance(route, Route): routes = [route]
-        else: routes = [self.routes[route]]
-        for route in routes:
-            route.reset()
-        if DEBUG:
-            for route in routes:
-                route.prepare()
-        self.trigger_hook('app_reset')
+    @cached_property
+    def _hooks(self):
+        return dict((name, []) for name in self.__hook_names)
 
     def close(self):
         """ Close the application and all installed plugins. """
         for plugin in self.plugins:
             if hasattr(plugin, 'close'): plugin.close()
-
-    def run(self, **kwargs):
-        """ Calls :func:`run` with the same parameters. """
-        run(self, **kwargs)
-
-    def match(self, environ):
-        """ Search for a matching route and return a (:class:`Route` , urlargs)
-            tuple. The second value is a dictionary with parameters extracted
-            from the URL. Raise :exc:`HTTPError` (404/405) on a non-match."""
-        return self.router.match(environ)
-
-    def get_url(self, routename, **kargs):
-        """ Return a string that matches a named route """
-        scriptname = request.environ.get('SCRIPT_NAME', '').strip('/') + '/'
-        location = self.router.build(routename, **kargs).lstrip('/')
-        return urljoin(urljoin('/', scriptname), location)
-
-    def add_route(self, route):
-        """ Add a route object, but do not change the :data:`Route.app`
-            attribute."""
-        self.routes.append(route)
-        self.router.add(route.rule, route.method, route, name=route.name)
-        if DEBUG: route.prepare()
 
     def route(self,
               path=None,
@@ -870,26 +739,6 @@ class Bottle(object):
 
         return decorator(callback) if callback else decorator
 
-    def get(self, path=None, method='GET', **options):
-        """ Equals :meth:`route`. """
-        return self.route(path, method, **options)
-
-    def post(self, path=None, method='POST', **options):
-        """ Equals :meth:`route` with a ``POST`` method parameter. """
-        return self.route(path, method, **options)
-
-    def put(self, path=None, method='PUT', **options):
-        """ Equals :meth:`route` with a ``PUT`` method parameter. """
-        return self.route(path, method, **options)
-
-    def delete(self, path=None, method='DELETE', **options):
-        """ Equals :meth:`route` with a ``DELETE`` method parameter. """
-        return self.route(path, method, **options)
-
-    def patch(self, path=None, method='PATCH', **options):
-        """ Equals :meth:`route` with a ``PATCH`` method parameter. """
-        return self.route(path, method, **options)
-
     def error(self, code=500):
         """ Decorator: Register an output handler for a HTTP error code"""
 
@@ -899,8 +748,52 @@ class Bottle(object):
 
         return wrapper
 
-    def default_error_handler(self, res):
-        return tob(template(ERROR_PAGE_TEMPLATE, e=res))
+    def get_url(self, routename, **kargs):
+        """ Return a string that matches a named route """
+        scriptname = request.environ.get('SCRIPT_NAME', '').strip('/') + '/'
+        location = self.router.build(routename, **kargs).lstrip('/')
+        return urljoin(urljoin('/', scriptname), location)
+
+    def delete(self, path=None, method='DELETE', **options):
+        """ Equals :meth:`route` with a ``DELETE`` method parameter. """
+        return self.route(path, method, **options)
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        default_app.pop()
+
+    def put(self, path=None, method='PUT', **options):
+        """ Equals :meth:`route` with a ``PUT`` method parameter. """
+        return self.route(path, method, **options)
+
+    def remove_hook(self, name, func):
+        """ Remove a callback from a hook. """
+        if name in self._hooks and func in self._hooks[name]:
+            self._hooks[name].remove(func)
+            return True
+
+    def merge(self, routes):
+        """ Merge the routes of another :class:`Bottle` application or a list of
+            :class:`Route` objects into this application. The routes keep their
+            'owner', meaning that the :data:`Route.app` attribute is not
+            changed. """
+        if isinstance(routes, Bottle):
+            routes = routes.routes
+        for route in routes:
+            self.add_route(route)
+
+    def reset(self, route=None):
+        """ Reset all routes (force plugins to be re-applied) and clear all
+            caches. If an ID or route object is given, only that specific route
+            is affected. """
+        if route is None: routes = self.routes
+        elif isinstance(route, Route): routes = [route]
+        else: routes = [self.routes[route]]
+        for route in routes:
+            route.reset()
+        if DEBUG:
+            for route in routes:
+                route.prepare()
+        self.trigger_hook('app_reset')
 
     def _handle(self, environ):
         path = environ['bottle.raw_path'] = environ['PATH_INFO']
@@ -935,6 +828,80 @@ class Bottle(object):
             stacktrace = format_exc()
             environ['wsgi.errors'].write(stacktrace)
             return HTTPError(500, "Internal Server Error", _e(), stacktrace)
+
+    def trigger_hook(self, __name, *args, **kwargs):
+        """ Trigger a hook and return a list of results. """
+        return [hook(*args, **kwargs) for hook in self._hooks[__name][:]]
+
+    def __enter__(self):
+        """ Use this application as default for all module-level shortcuts. """
+        default_app.push(self)
+        return self
+
+    def post(self, path=None, method='POST', **options):
+        """ Equals :meth:`route` with a ``POST`` method parameter. """
+        return self.route(path, method, **options)
+
+    def add_hook(self, name, func):
+        """ Attach a callback to a hook. Three hooks are currently implemented:
+
+            before_request
+                Executed once before each request. The request context is
+                available, but no routing has happened yet.
+            after_request
+                Executed once after each request regardless of its outcome.
+            app_reset
+                Called whenever :meth:`Bottle.reset` is called.
+        """
+        if name in self.__hook_reversed:
+            self._hooks[name].insert(0, func)
+        else:
+            self._hooks[name].append(func)
+
+    def mount(self, prefix, app, **options):
+        """ Mount an application (:class:`Bottle` or plain WSGI) to a specific
+            URL prefix. Example::
+
+                root_app.mount('/admin/', admin_app)
+
+            :param prefix: path prefix or `mount-point`. If it ends in a slash,
+                that slash is mandatory.
+            :param app: an instance of :class:`Bottle` or a WSGI application.
+
+            All other parameters are passed to the underlying :meth:`route` call.
+        """
+
+        segments = [p for p in prefix.split('/') if p]
+        if not segments: raise ValueError('Empty path prefix.')
+        path_depth = len(segments)
+
+        def mountpoint_wrapper():
+            try:
+                request.path_shift(path_depth)
+                rs = HTTPResponse([])
+
+                def start_response(status, headerlist, exc_info=None):
+                    if exc_info:
+                        _raise(*exc_info)
+                    rs.status = status
+                    for name, value in headerlist:
+                        rs.add_header(name, value)
+                    return rs.body.append
+
+                body = app(request.environ, start_response)
+                rs.body = itertools.chain(rs.body, body) if rs.body else body
+                return rs
+            finally:
+                request.path_shift(-path_depth)
+
+        options.setdefault('skip', True)
+        options.setdefault('method', 'PROXY')
+        options.setdefault('mountpoint', {'prefix': prefix, 'target': app})
+        options['callback'] = mountpoint_wrapper
+
+        self.route('/%s/<:re:.*>' % '/'.join(segments), **options)
+        if not prefix.endswith('/'):
+            self.route('/' + '/'.join(segments), **options)
 
     def _cast(self, out, peek=None):
         """ Try to convert the parameter into something WSGI compatible and set
@@ -1009,6 +976,51 @@ class Bottle(object):
             new_iter = _closeiter(new_iter, out.close)
         return new_iter
 
+    def default_error_handler(self, res):
+        return tob(template(ERROR_PAGE_TEMPLATE, e=res))
+
+    def get(self, path=None, method='GET', **options):
+        """ Equals :meth:`route`. """
+        return self.route(path, method, **options)
+
+    def install(self, plugin):
+        """ Add a plugin to the list of plugins and prepare it for being
+            applied to all routes of this application. A plugin may be a simple
+            decorator or an object that implements the :class:`Plugin` API.
+        """
+        if hasattr(plugin, 'setup'): plugin.setup(self)
+        if not callable(plugin) and not hasattr(plugin, 'apply'):
+            raise TypeError("Plugins must be callable or implement .apply()")
+        self.plugins.append(plugin)
+        self.reset()
+        return plugin
+
+    def uninstall(self, plugin):
+        """ Uninstall plugins. Pass an instance to remove a specific plugin, a type
+            object to remove all plugins that match that type, a string to remove
+            all plugins with a matching ``name`` attribute or ``True`` to remove all
+            plugins. Return the list of removed plugins. """
+        removed, remove = [], plugin
+        for i, plugin in list(enumerate(self.plugins))[::-1]:
+            if remove is True or remove is plugin or remove is type(plugin) \
+            or getattr(plugin, 'name', True) == remove:
+                removed.append(plugin)
+                del self.plugins[i]
+                if hasattr(plugin, 'close'): plugin.close()
+        if removed: self.reset()
+        return removed
+
+    def add_route(self, route):
+        """ Add a route object, but do not change the :data:`Route.app`
+            attribute."""
+        self.routes.append(route)
+        self.router.add(route.rule, route.method, route, name=route.name)
+        if DEBUG: route.prepare()
+
+    def __call__(self, environ, start_response):
+        """ Each instance of :class:'Bottle' is a WSGI application. """
+        return self.wsgi(environ, start_response)
+
     def wsgi(self, environ, start_response):
         """ The bottle WSGI-interface. """
         try:
@@ -1034,18 +1046,6 @@ class Bottle(object):
             headers = [('Content-Type', 'text/html; charset=UTF-8')]
             start_response('500 INTERNAL SERVER ERROR', headers, sys.exc_info())
             return [tob(err)]
-
-    def __call__(self, environ, start_response):
-        """ Each instance of :class:'Bottle' is a WSGI application. """
-        return self.wsgi(environ, start_response)
-
-    def __enter__(self):
-        """ Use this application as default for all module-level shortcuts. """
-        default_app.push(self)
-        return self
-
-    def __exit__(self, exc_type, exc_value, traceback):
-        default_app.pop()
 
 ###############################################################################
 # HTTP and WSGI Tools ##########################################################
