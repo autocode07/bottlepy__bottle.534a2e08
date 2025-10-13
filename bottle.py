@@ -2600,11 +2600,81 @@ def http_date(value):
 
 def parse_date(ims):
     """ Parse rfc1123, rfc850 and asctime timestamps and return UTC epoch. """
-    try:
-        ts = email.utils.parsedate_tz(ims)
-        return time.mktime(ts[:8] + (0, )) - (ts[9] or 0) - time.timezone
-    except (TypeError, ValueError, IndexError, OverflowError):
+    if not ims:
         return None
+    
+    try:
+        # Try using email.utils.parsedate_to_datetime first (Python 3.3+)
+        if hasattr(email.utils, 'parsedate_to_datetime'):
+            dt = email.utils.parsedate_to_datetime(ims)
+            return int(dt.timestamp())
+    except (ValueError, TypeError, AttributeError):
+        pass
+    
+    # Fallback to parsedate for older Python versions
+    try:
+        parsed = email.utils.parsedate(ims)
+        if parsed:
+            # Convert time tuple to epoch timestamp
+            return int(time.mktime(parsed[:9])) - time.timezone
+    except (ValueError, TypeError, OverflowError):
+        pass
+    
+    # Manual parsing for the three formats
+    import re
+    
+    # RFC 1123: Sun, 06 Nov 1994 08:49:37 GMT
+    rfc1123_pattern = r'^\w+,\s+(\d{1,2})\s+(\w+)\s+(\d{4})\s+(\d{2}):(\d{2}):(\d{2})\s+GMT$'
+    
+    # RFC 850: Sunday, 06-Nov-94 08:49:37 GMT  
+    rfc850_pattern = r'^\w+,\s+(\d{1,2})-(\w+)-(\d{2})\s+(\d{2}):(\d{2}):(\d{2})\s+GMT$'
+    
+    # asctime: Sun Nov  6 08:49:37 1994
+    asctime_pattern = r'^\w+\s+(\w+)\s+(\d{1,2})\s+(\d{2}):(\d{2}):(\d{2})\s+(\d{4})$'
+    
+    months = {
+        'Jan': 1, 'Feb': 2, 'Mar': 3, 'Apr': 4, 'May': 5, 'Jun': 6,
+        'Jul': 7, 'Aug': 8, 'Sep': 9, 'Oct': 10, 'Nov': 11, 'Dec': 12
+    }
+    
+    try:
+        # Try RFC 1123
+        match = re.match(rfc1123_pattern, ims.strip())
+        if match:
+            day, month_str, year, hour, minute, second = match.groups()
+            month = months.get(month_str)
+            if month:
+                dt = datetime(int(year), month, int(day), int(hour), int(minute), int(second))
+                return int(time.mktime(dt.timetuple()))
+        
+        # Try RFC 850
+        match = re.match(rfc850_pattern, ims.strip())
+        if match:
+            day, month_str, year, hour, minute, second = match.groups()
+            month = months.get(month_str)
+            if month:
+                # Handle 2-digit year (assume 1900s if >= 50, 2000s if < 50)
+                year = int(year)
+                if year < 50:
+                    year += 2000
+                else:
+                    year += 1900
+                dt = datetime(year, month, int(day), int(hour), int(minute), int(second))
+                return int(time.mktime(dt.timetuple()))
+        
+        # Try asctime
+        match = re.match(asctime_pattern, ims.strip())
+        if match:
+            month_str, day, hour, minute, second, year = match.groups()
+            month = months.get(month_str)
+            if month:
+                dt = datetime(int(year), month, int(day), int(hour), int(minute), int(second))
+                return int(time.mktime(dt.timetuple()))
+                
+    except (ValueError, TypeError):
+        pass
+    
+    return None
 
 
 def parse_auth(header):
