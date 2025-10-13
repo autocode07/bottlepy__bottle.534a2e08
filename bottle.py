@@ -3049,13 +3049,11 @@ class EventletServer(ServerAdapter):
         if not patcher.is_monkey_patched(os):
             msg = "Bottle requires eventlet.monkey_patch() (before import)"
             raise RuntimeError(msg)
-        socket_args = {}
         for arg in ('backlog', 'family'):
             try:
                 socket_args[arg] = self.options.pop(arg)
             except KeyError:
                 pass
-        address = (self.host, self.port)
         try:
             wsgi.server(listen(address, **socket_args), handler,
                         log_output=(not self.quiet))
