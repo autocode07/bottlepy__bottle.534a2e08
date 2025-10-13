@@ -1181,11 +1181,6 @@ class BaseRequest(object):
             smaller than :attr:`MEMFILE_MAX` are processed to avoid memory
             exhaustion. """
         ctype = self.environ.get('CONTENT_TYPE', '').lower().split(';')[0]
-        if ctype == 'application/json':
-            b = self._get_body_string()
-            if not b:
-                return None
-            return json_loads(b)
         return None
 
     def _iter_body(self, read, bufsize):
