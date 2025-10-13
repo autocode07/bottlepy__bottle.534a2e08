@@ -3412,7 +3412,7 @@ class BaseTemplate(object):
             cls.settings = cls.settings.copy()  # Make settings local to class
             cls.settings[key] = args[0]
         else:
-            return cls.settings[key]
+            return cls.settings.get(key)
 
     def prepare(self, **options):
         """ Run preparations (parsing, caching, ...).
