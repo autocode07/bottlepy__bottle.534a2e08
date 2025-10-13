@@ -748,8 +748,6 @@ class Bottle(object):
             changed. """
         if isinstance(routes, Bottle):
             routes = routes.routes
-        for route in routes:
-            self.add_route(route)
 
     def install(self, plugin):
         """ Add a plugin to the list of plugins and prepare it for being
