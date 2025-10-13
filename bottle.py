@@ -29,23 +29,8 @@ __license__ = 'MIT'
 
 
 def _cli_parse(args):
-    from optparse import OptionParser
-    parser = OptionParser(
-        usage="usage: %prog [options] package.module:app")
-    opt = parser.add_option
-    opt("--version", action="store_true", help="show version number.")
-    opt("-b", "--bind", metavar="ADDRESS", help="bind socket to ADDRESS.")
-    opt("-s", "--server", default='wsgiref', help="use SERVER as backend.")
-    opt("-p", "--plugin", action="append", help="install additional plugin/s.")
-    opt("-c", "--conf", action="append", metavar="FILE",
-        help="load config values from FILE.")
-    opt("-C", "--param", action="append", metavar="NAME=VALUE",
-        help="override config values.")
-    opt("--debug", action="store_true", help="start server in debug mode.")
-    opt("--reload", action="store_true", help="auto-reload on file changes.")
-    opts, args = parser.parse_args(args[1:])
-
-    return opts, args, parser
+    """TODO: Implement this function"""
+    pass
 
 
 def _cli_patch(args):
