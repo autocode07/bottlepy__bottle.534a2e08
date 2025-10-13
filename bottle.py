@@ -3582,7 +3582,7 @@ class StplSyntaxError(TemplateError):
     pass
 
 
-class StplParser(object):
+class StplParser():
     """ Parser for stpl templates. """
     _re_cache = {}  #: Cache for compiled re patterns
 
