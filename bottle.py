@@ -3296,7 +3296,7 @@ def run(app=None,
         sys.exit(3)
 
 
-class FileCheckerThread(threading.Thread):
+class FileCheckerThread():
     """ Interrupt main-thread as soon as a changed module file is detected,
         the lockfile gets deleted or gets to old. """
 
