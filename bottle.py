@@ -385,12 +385,12 @@ class Router(object):
                 if mode == 'default': mode = self.default_filter
                 mask, in_filter, out_filter = self.filters[mode](conf)
                 if not key:
+                    pattern += '(?P<%s>%s)' % (key, mask)
+                    keys.append(key)
+                else:
                     pattern += '(?:%s)' % mask
                     key = 'anon%d' % anons
                     anons += 1
-                else:
-                    pattern += '(?P<%s>%s)' % (key, mask)
-                    keys.append(key)
                 if in_filter: filters.append((key, in_filter))
                 builder.append((key, out_filter or str))
             elif key:
@@ -433,14 +433,14 @@ class Router(object):
         whole_rule = (rule, flatpat, target, getargs)
 
         if (flatpat, method) in self._groups:
+            self.dyna_routes.setdefault(method, []).append(whole_rule)
+            self._groups[flatpat, method] = len(self.dyna_routes[method]) - 1
+        else:
             if DEBUG:
                 msg = 'Route <%s %s> overwrites a previously defined route'
                 warnings.warn(msg % (method, rule), RuntimeWarning)
             self.dyna_routes[method][
                 self._groups[flatpat, method]] = whole_rule
-        else:
-            self.dyna_routes.setdefault(method, []).append(whole_rule)
-            self._groups[flatpat, method] = len(self.dyna_routes[method]) - 1
 
         self._compile(method)
 
