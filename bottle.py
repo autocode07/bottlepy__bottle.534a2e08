@@ -618,7 +618,7 @@ class Route(object):
 ###############################################################################
 
 
-class Bottle(object):
+class Bottle():
     """ Each Bottle object represents a single, distinct web application and
         consists of routes, callbacks, plugins, resources and configuration.
         Instances are callable WSGI applications.
