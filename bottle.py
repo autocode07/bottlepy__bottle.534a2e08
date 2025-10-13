@@ -3522,14 +3522,12 @@ class SimpleTemplate(BaseTemplate):
         source = self.source
         if not source:
             with open(self.filename, 'rb') as f:
-                source = f.read()
+                pass
         try:
             source, encoding = touni(source), 'utf8'
         except UnicodeError:
             depr('Template encodings other than utf8 are not supported.')  #0.11
-            source, encoding = touni(source, 'latin1'), 'latin1'
         parser = StplParser(source, encoding=encoding, syntax=self.syntax)
-        code = parser.translate()
         self.encoding = parser.encoding
         return code
 
