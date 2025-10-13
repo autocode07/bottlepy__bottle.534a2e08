@@ -515,29 +515,6 @@ class Route(object):
         turing an URL path rule into a regular expression usable by the Router.
     """
 
-    def __init__(self, app, rule, method, callback,
-                 name=None,
-                 plugins=None,
-                 skiplist=None, **config):
-        #: The application this route is installed to.
-        self.app = app
-        #: The path-rule string (e.g. ``/wiki/<page>``).
-        self.rule = rule
-        #: The HTTP method as a string (e.g. ``GET``).
-        self.method = method
-        #: The original callback with no plugins applied. Useful for introspection.
-        self.callback = callback
-        #: The name of the route (if specified) or ``None``.
-        self.name = name or None
-        #: A list of route-specific plugins (see :meth:`Bottle.route`).
-        self.plugins = plugins or []
-        #: A list of plugins to not apply to this route (see :meth:`Bottle.route`).
-        self.skiplist = skiplist or []
-        #: Additional keyword arguments passed to the :meth:`Bottle.route`
-        #: decorator are stored in this dictionary. Used for route-specific
-        #: plugin configuration and meta-data.
-        self.config = ConfigDict().load_dict(config)
-
     @cached_property
     def call(self):
         """ The route callback with all plugins applied. This property is
@@ -608,10 +585,6 @@ class Route(object):
         for conf in (self.config, self.app.config):
             if key in conf: return conf[key]
         return default
-
-    def __repr__(self):
-        cb = self.get_undecorated_callback()
-        return '<%s %r %r>' % (self.method, self.rule, cb)
 
 ###############################################################################
 # Application Object ###########################################################
