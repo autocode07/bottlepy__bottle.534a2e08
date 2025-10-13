@@ -102,6 +102,7 @@ py25 = py <  (2, 6, 0)
 py31 = (3, 1, 0) <= py < (3, 2, 0)
 
 # Workaround for the missing "as" keyword in py3k.
+# Workaround for the missing "as" keyword in py3k.
 def _e():
     return sys.exc_info()[1]
 
