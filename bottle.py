@@ -565,7 +565,6 @@ class Route(object):
             yield p
 
     def _make_callback(self):
-        callback = self.callback
         for plugin in self.all_plugins():
             try:
                 if hasattr(plugin, 'apply'):
@@ -577,6 +576,7 @@ class Route(object):
             if not callback is self.callback:
                 update_wrapper(callback, self.callback)
         return callback
+        callback = self.callback
 
     def get_undecorated_callback(self):
         """ Return the callback. If the callback is a decorated function, try to
