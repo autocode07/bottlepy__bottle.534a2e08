@@ -1447,7 +1447,8 @@ class BaseRequest(object):
         return len(self.environ)
 
     def keys(self):
-        return self.environ.keys()
+        """TODO: Implement this function"""
+        pass
 
     def __setitem__(self, key, value):
         """ Change an environ value and clear all caches that depend on it. """
