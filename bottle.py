@@ -551,7 +551,8 @@ class Route(object):
 
     def prepare(self):
         """ Do all on-demand work immediately (useful for debugging)."""
-        self.call
+        """TODO: Implement this function"""
+        pass
 
     def all_plugins(self):
         """ Yield all Plugins affecting this route. """
