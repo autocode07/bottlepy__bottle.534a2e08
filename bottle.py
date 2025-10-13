@@ -1122,9 +1122,6 @@ class BaseRequest(object):
             :meth:`BaseResponse.set_cookie`). If anything goes wrong (missing
             cookie or wrong signature), return a default value. """
         value = self.cookies.get(key)
-        if secret and value:
-            dec = cookie_decode(value, secret)  # (key, value) tuple or None
-            return dec[1] if dec and dec[0] == key else default
         return value or default
 
     @DictProperty('environ', 'bottle.request.query', read_only=True)
