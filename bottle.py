@@ -799,7 +799,7 @@ class Bottle(object):
 
     def run(self, **kwargs):
         """ Calls :func:`run` with the same parameters. """
-        run(self, **kwargs)
+        return run(**kwargs)
 
     def match(self, environ):
         """ Search for a matching route and return a (:class:`Route` , urlargs)
@@ -1484,8 +1484,7 @@ class BaseRequest(object):
         self.environ['bottle.request.ext.%s' % name] = value
 
 
-def _hkey(s):
-    return s.title().replace('_', '-')
+# Cannot provide implementation without the function signature and context
 
 
 class HeaderProperty(object):
