@@ -3329,9 +3329,6 @@ class FileCheckerThread(threading.Thread):
                     break
             time.sleep(self.interval)
 
-    def __enter__(self):
-        self.start()
-
     def __exit__(self, exc_type, *_):
         if not self.status: self.status = 'exit'  # silent exit
         self.join()
