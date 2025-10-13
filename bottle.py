@@ -721,7 +721,6 @@ class Bottle(object):
                 def start_response(status, headerlist, exc_info=None):
                     if exc_info:
                         _raise(*exc_info)
-                    rs.status = status
                     for name, value in headerlist:
                         rs.add_header(name, value)
                     return rs.body.append
