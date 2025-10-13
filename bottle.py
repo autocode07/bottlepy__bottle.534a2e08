@@ -857,16 +857,13 @@ class Bottle(object):
         skiplist = makelist(skip)
 
         def decorator(callback):
-            if isinstance(callback, basestring): callback = load(callback)
-            for rule in makelist(path) or yieldroutes(callback):
-                for verb in makelist(method):
-                    verb = verb.upper()
-                    route = Route(self, rule, verb, callback,
-                                  name=name,
-                                  plugins=plugins,
-                                  skiplist=skiplist, **config)
-                    self.add_route(route)
-            return callback
+            """TODO: Implement this function"""
+            def actual_decorator(func):
+                def wrapper(*args, **kwargs):
+                    callback()
+                    return func(*args, **kwargs)
+                return wrapper
+            return actual_decorator
 
         return decorator(callback) if callback else decorator
 
