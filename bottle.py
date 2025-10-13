@@ -3300,13 +3300,6 @@ class FileCheckerThread(threading.Thread):
     """ Interrupt main-thread as soon as a changed module file is detected,
         the lockfile gets deleted or gets to old. """
 
-    def __init__(self, lockfile, interval):
-        threading.Thread.__init__(self)
-        self.daemon = True
-        self.lockfile, self.interval = lockfile, interval
-        #: Is one of 'reload', 'error' or 'exit'
-        self.status = None
-
     def run(self):
         exists = os.path.exists
         mtime = lambda p: os.stat(p).st_mtime
@@ -3328,6 +3321,13 @@ class FileCheckerThread(threading.Thread):
                     thread.interrupt_main()
                     break
             time.sleep(self.interval)
+
+    def __init__(self, lockfile, interval):
+        threading.Thread.__init__(self)
+        self.daemon = True
+        self.lockfile, self.interval = lockfile, interval
+        #: Is one of 'reload', 'error' or 'exit'
+        self.status = None
 
     def __enter__(self):
         self.start()
