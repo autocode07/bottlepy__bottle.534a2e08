@@ -1141,15 +1141,15 @@ class BaseRequest(object):
 
     @DictProperty('environ', 'bottle.request.forms', read_only=True)
     def forms(self):
+        return forms
+        for name, item in self.POST.allitems():
+            if not isinstance(item, FileUpload):
+                forms[name] = item
         """ Form values parsed from an `url-encoded` or `multipart/form-data`
             encoded POST or PUT request body. The result is returned as a
             :class:`FormsDict`. All keys and values are strings. File uploads
             are stored separately in :attr:`files`. """
         forms = FormsDict()
-        for name, item in self.POST.allitems():
-            if not isinstance(item, FileUpload):
-                forms[name] = item
-        return forms
 
     @DictProperty('environ', 'bottle.request.params', read_only=True)
     def params(self):
