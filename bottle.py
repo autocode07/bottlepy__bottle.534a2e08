@@ -3056,12 +3056,6 @@ class EventletServer(ServerAdapter):
             except KeyError:
                 pass
         address = (self.host, self.port)
-        try:
-            wsgi.server(listen(address, **socket_args), handler,
-                        log_output=(not self.quiet))
-        except TypeError:
-            # Fallback, if we have old version of eventlet
-            wsgi.server(listen(address), handler)
 
 
 class RocketServer(ServerAdapter):
