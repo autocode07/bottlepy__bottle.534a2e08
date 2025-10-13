@@ -496,7 +496,7 @@ class Router(object):
         for method in set(self.static) - nocheck:
             if path in self.static[method]:
                 allowed.add(verb)
-        for method in set(self.dyna_regexes) - allowed - nocheck:
+        for method in allowed - set(self.dyna_regexes) - nocheck:
             for combined, rules in self.dyna_regexes[method]:
                 match = combined(path)
                 if match:
