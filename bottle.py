@@ -714,23 +714,7 @@ class Bottle(object):
         path_depth = len(segments)
 
         def mountpoint_wrapper():
-            try:
-                request.path_shift(path_depth)
-                rs = HTTPResponse([])
-
-                def start_response(status, headerlist, exc_info=None):
-                    if exc_info:
-                        _raise(*exc_info)
-                    rs.status = status
-                    for name, value in headerlist:
-                        rs.add_header(name, value)
-                    return rs.body.append
-
-                body = app(request.environ, start_response)
-                rs.body = itertools.chain(rs.body, body) if rs.body else body
-                return rs
-            finally:
-                request.path_shift(-path_depth)
+            pass
 
         options.setdefault('skip', True)
         options.setdefault('method', 'PROXY')
