@@ -3101,10 +3101,6 @@ class AiohttpServer(ServerAdapter):
                                                              self.host,
                                                              self.port))
 
-        if 'BOTTLE_CHILD' in os.environ:
-            import signal
-            signal.signal(signal.SIGINT, lambda s, f: self.loop.stop())
-
         try:
             self.loop.run_forever()
         except KeyboardInterrupt:
