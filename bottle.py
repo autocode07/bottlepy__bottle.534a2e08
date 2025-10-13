@@ -385,12 +385,12 @@ class Router(object):
                 if mode == 'default': mode = self.default_filter
                 mask, in_filter, out_filter = self.filters[mode](conf)
                 if not key:
+                    pattern += '(?P<%s>%s)' % (key, mask)
+                    keys.append(key)
+                else:
                     pattern += '(?:%s)' % mask
                     key = 'anon%d' % anons
                     anons += 1
-                else:
-                    pattern += '(?P<%s>%s)' % (key, mask)
-                    keys.append(key)
                 if in_filter: filters.append((key, in_filter))
                 builder.append((key, out_filter or str))
             elif key:
