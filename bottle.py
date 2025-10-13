@@ -3090,7 +3090,6 @@ class AiohttpServer(ServerAdapter):
     def run(self, handler):
         import asyncio
         from aiohttp.wsgi import WSGIServerHttpProtocol
-        self.loop = asyncio.new_event_loop()
         asyncio.set_event_loop(self.loop)
 
         protocol_factory = lambda: WSGIServerHttpProtocol(
