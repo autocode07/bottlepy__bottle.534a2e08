@@ -186,10 +186,37 @@ if py31:
 
 # A bug in functools causes it to break if the wrapper is an instance method
 def update_wrapper(wrapper, wrapped, *a, **ka):
+    """TODO: Implement this function"""
     try:
-        functools.update_wrapper(wrapper, wrapped, *a, **ka)
-    except AttributeError:
+        wrapper.__name__ = wrapped.__name__
+    except (AttributeError, TypeError):
         pass
+    try:
+        wrapper.__doc__ = wrapped.__doc__
+    except (AttributeError, TypeError):
+        pass
+    try:
+        wrapper.__module__ = wrapped.__module__
+    except (AttributeError, TypeError):
+        pass
+    try:
+        wrapper.__dict__.update(wrapped.__dict__)
+    except (AttributeError, TypeError):
+        pass
+    if py3k:
+        try:
+            wrapper.__qualname__ = wrapped.__qualname__
+        except (AttributeError, TypeError):
+            pass
+        try:
+            wrapper.__annotations__ = wrapped.__annotations__
+        except (AttributeError, TypeError):
+            pass
+    try:
+        wrapper.__wrapped__ = wrapped
+    except (AttributeError, TypeError):
+        pass
+    return wrapper
 
 # These helpers are used at module level and need to be defined first.
 # And yes, I know PEP-8, but sometimes a lower-case classname makes more sense.
